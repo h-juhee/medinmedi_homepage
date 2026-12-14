@@ -1,56 +1,30 @@
-import { setupTextScramble } from "./text-scramble.js";
-import * as THREE from "./vendor/three.module.min.js";
+import { setupTextScramble } from './text-scramble.js';
+import * as THREE from './vendor/three.module.min.js';
 
-const section = document.querySelector(".web-projects");
-const stage = section.querySelector(".web-projects-stage");
-const page = document.querySelector("#projects-page");
-const cards = [...section.querySelectorAll(".web-projects-list li")];
-
-const cardRatios = [
-  2048 / 1172,
-  2048 / 1204,
-  1250 / 720,
-  2048 / 1114,
-  3360 / 2200,
-  1196 / 720,
-  1196 / 720,
-  1162 / 720,
-];
-const cardWidths = [],
-  cardCenters = [];
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const section = document.querySelector('.web-projects');
+const stage = section.querySelector('.web-projects-stage');
+const page = document.querySelector('#projects-page');
+const cards = [...section.querySelectorAll('.web-projects-list li')];
+// Give Yedam the same landscape frame as its neighbor; the shader crops without stretching.
+const cardRatios = [2048/1172, 2048/1204, 1250/720, 2048/1114, 3360/2200, 1196/720, 1196/720, 1162/720];
+const cardWidths = [], cardCenters = [];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 setupTextScramble({
-  targets: [
-    section.querySelector("h2"),
-    ...section.querySelectorAll(".web-projects-intro > span"),
-  ],
-  trigger: stage,
-  page,
+  targets: [section.querySelector('h2'), ...section.querySelectorAll('.web-projects-intro > span')],
+  trigger: stage, page
 });
 let renderer;
-try {
-  renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-} catch {
-  /* The native horizontal list remains available without WebGL. */
-}
+try { renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true }); }
+catch { /* The native horizontal list remains available without WebGL. */ }
 
 if (renderer) {
-  section.querySelector(".web-projects-canvas").append(renderer.domElement);
+  section.querySelector('.web-projects-canvas').append(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(75, 1, 1, 20000);
-  const meshes = cards.map((card) => {
-    const mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1, 1, 64, 8),
+  const meshes = cards.map(card => {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 64, 8),
       new THREE.ShaderMaterial({
-        uniforms: {
-          label: { value: null },
-          picture: { value: null },
-          pictureSize: { value: new THREE.Vector2(1, 1) },
-          hasPicture: { value: 0 },
-          color: { value: new THREE.Color(card.dataset.color) },
-          size: { value: new THREE.Vector2(1, 1) },
-          radius: { value: 20 },
-        },
+        uniforms: { label: { value: null }, picture: { value: null }, pictureSize: { value: new THREE.Vector2(1, 1) }, hasPicture: { value: 0 }, color: { value: new THREE.Color(card.dataset.color) }, size: { value: new THREE.Vector2(1, 1) }, radius: { value: 20 } },
         vertexShader: `varying vec2 vUv; varying vec3 vNormal;
           void main(){ vUv=uv; vNormal=normalize(normalMatrix*normal);
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
@@ -69,31 +43,20 @@ if (renderer) {
             gl_FragColor=vec4(mix(base*light,vec3(1.0),ink),1.0);
             #include <colorspace_fragment>
           }`,
-        side: THREE.DoubleSide,
-      }),
-    );
+        side: THREE.DoubleSide
+      }));
     scene.add(mesh);
     return mesh;
   });
-  let width = 0,
-    height = 0,
-    cardWidth = 0,
-    cardHeight = 0,
-    gap = 0,
-    distance = 0;
-  let current = 0,
-    frame = 0,
-    lastTime = 0;
+  let width = 0, height = 0, cardWidth = 0, cardHeight = 0, gap = 0, distance = 0;
+  let current = 0, frame = 0, lastTime = 0;
   const loader = new THREE.TextureLoader();
   cards.forEach((card, index) => {
-    const img = card.querySelector("img");
+    const img = card.querySelector('img');
     if (!img) return;
-    loader.load(img.getAttribute("src"), (texture) => {
+    loader.load(img.getAttribute('src'), texture => {
       texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = Math.min(
-        8,
-        renderer.capabilities.getMaxAnisotropy(),
-      );
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       const uniforms = meshes[index].material.uniforms;
       uniforms.picture.value = texture;
       uniforms.pictureSize.value.set(texture.image.width, texture.image.height);
@@ -110,85 +73,59 @@ if (renderer) {
     if (hovered === index) return;
     hovered = index;
     hoverStates.forEach((state, i) => {
-      window.gsap.to(state, {
-        value: i === index ? 1 : 0,
-        duration: 0.5,
-        ease: "expo",
-        overwrite: true,
-        onUpdate: requestDraw,
-      });
+      window.gsap.to(state, { value: i === index ? 1 : 0, duration: .5,
+        ease: 'expo', overwrite: true, onUpdate: requestDraw });
     });
   }
   function pickCard(event) {
-    if (event.pointerType === "touch" || reduced.matches || drag) return;
+    if (event.pointerType === 'touch' || reduced.matches || drag) return;
     const index = cardAt(event);
     setHovered(index);
-    updateLinkCursor(!!cards[index]?.querySelector("a"));
+    updateLinkCursor(!!cards[index]?.querySelector('a'));
   }
   function updateLinkCursor(active) {
-    if (stage.classList.contains("is-link-hovered") === active) return;
-    stage.classList.toggle("is-link-hovered", active);
-    document.dispatchEvent(new Event("web-project-hover"));
+    if (stage.classList.contains('is-link-hovered') === active) return;
+    stage.classList.toggle('is-link-hovered', active);
+    document.dispatchEvent(new Event('web-project-hover'));
   }
   function cardAt(event) {
     const rect = stage.getBoundingClientRect();
-    pointer.set(
-      ((event.clientX - rect.left) / rect.width) * 2 - 1,
-      (-(event.clientY - rect.top) / rect.height) * 2 + 1,
-    );
+    pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
+      -(event.clientY - rect.top) / rect.height * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(meshes).find((hit) => {
+    const hit = raycaster.intersectObjects(meshes).find(hit => {
       const r = hit.object.material.uniforms.radius.value;
       const hitWidth = hit.object.material.uniforms.size.value.x;
-      const x = Math.abs((hit.uv.x - 0.5) * hitWidth) - (hitWidth * 0.5 - r);
-      const y =
-        Math.abs((hit.uv.y - 0.5) * cardHeight) - (cardHeight * 0.5 - r);
-      return (
-        Math.hypot(Math.max(x, 0), Math.max(y, 0)) +
-          Math.min(Math.max(x, y), 0) <=
-        r
-      );
+      const x = Math.abs((hit.uv.x - .5) * hitWidth) - (hitWidth * .5 - r);
+      const y = Math.abs((hit.uv.y - .5) * cardHeight) - (cardHeight * .5 - r);
+      return Math.hypot(Math.max(x, 0), Math.max(y, 0)) + Math.min(Math.max(x, y), 0) <= r;
     });
     return hit ? meshes.indexOf(hit.object) : -1;
   }
 
   function surface(x, y, hover = 0, u = 0, v = 0) {
     // Keep tablets planar; desktop retains the curved surface and hover depth.
-    if (width >= 768 && width <= 1024)
-      return point.set(x, y - height * 0.045, 0);
-    const halfWidth = width * 0.5;
+    if (width >= 768 && width <= 1024) return point.set(x, y - height * .045, 0);
+    const halfWidth = width * .5;
     const mobile = width <= 767;
-    const q = (x / halfWidth) * (mobile ? 1 : 1.15) - 0.2;
+    const q = x / halfWidth * (mobile ? 1 : 1.15) - .2;
     const tail = Math.exp(-q * q);
     const shape = mobile ? 1 - q * q : Math.sin(Math.PI * q);
-    const slope =
-      (Math.PI * Math.cos(Math.PI * q) - 2 * q * Math.sin(Math.PI * q)) * tail;
-    const bank = mobile ? 0 : (-0.08 * slope) / Math.PI;
+    const slope = (Math.PI * Math.cos(Math.PI * q) - 2 * q * Math.sin(Math.PI * q)) * tail;
+    const bank = mobile ? 0 : -.08 * slope / Math.PI;
     const lean = Math.max(-1, Math.min(1, x / halfWidth));
-    const door = mobile
-      ? 0
-      : -0.12 * halfWidth * lean * (1.5 - 0.5 * lean * lean);
+    const door = mobile ? 0 : -.12 * halfWidth * lean * (1.5 - .5 * lean * lean);
     const dome = (1 - (u * 2 - 1) ** 2) * (1 - (v * 2 - 1) ** 2);
-    const z =
-      -halfWidth * (mobile ? 0.09 : 0.1) * shape * tail +
-      y * Math.sin(bank) +
-      door -
-      hover * 0.1 * cardHeight * dome;
-    return point.set(
-      x,
-      y * Math.cos(bank) + x * 0.03 - height * (mobile ? 0.055 : 0.045),
-      z,
-    );
+    const z = -halfWidth * (mobile ? .09 : .1) * shape * tail
+      + y * Math.sin(bank) + door - hover * .1 * cardHeight * dome;
+    return point.set(x, y * Math.cos(bank) + x * .03 - height * (mobile ? .055 : .045), z);
   }
   function draw(time) {
     frame = 0;
     if (page.hidden || reduced.matches || document.hidden) return;
     const top = section.offsetTop;
     // Warm shaders and upload textures one viewport before the cards enter view.
-    if (
-      page.scrollTop + page.clientHeight * 2 < top ||
-      page.scrollTop > top + section.offsetHeight
-    ) {
+    if (page.scrollTop + page.clientHeight * 2 < top || page.scrollTop > top + section.offsetHeight) {
       lastTime = 0;
       return;
     }
@@ -196,60 +133,51 @@ if (renderer) {
     const dt = lastTime ? Math.min(64, time - lastTime) : 16;
     lastTime = time;
     current += (target - current) * (1 - Math.exp(-dt / 65));
-    if (Math.abs(target - current) < 0.1) current = target;
+    if (Math.abs(target - current) < .1) current = target;
     meshes.forEach((mesh, index) => {
       const cardWidth = cardWidths[index];
       const centerX = cardCenters[index] - current;
       const positions = mesh.geometry.attributes.position;
       const uv = mesh.geometry.attributes.uv;
       for (let i = 0; i < positions.count; i++) {
-        surface(
-          centerX + (uv.getX(i) - 0.5) * cardWidth,
-          (uv.getY(i) - 0.5) * cardHeight,
-          hoverStates[index].value,
-          uv.getX(i),
-          uv.getY(i),
-        );
+        surface(centerX + (uv.getX(i) - .5) * cardWidth, (uv.getY(i) - .5) * cardHeight,
+          hoverStates[index].value, uv.getX(i), uv.getY(i));
         positions.setXYZ(i, point.x, point.y, point.z);
       }
       positions.needsUpdate = true;
       mesh.geometry.computeVertexNormals();
       mesh.geometry.computeBoundingSphere();
       mesh.frustumCulled = false;
+
     });
     renderer.render(scene, camera);
     if (current !== target) requestDraw();
   }
-  function requestDraw() {
-    if (!frame) frame = requestAnimationFrame(draw);
-  }
+  function requestDraw() { if (!frame) frame = requestAnimationFrame(draw); }
   function updateLabels() {
     if (!cardWidth || !cardHeight) return;
     meshes.forEach((mesh, index) => {
       const cardWidth = cardWidths[index];
-      const canvas = document.createElement("canvas");
+      const canvas = document.createElement('canvas');
       const resolution = Math.min(3, 2048 / cardWidth);
       canvas.width = Math.ceil(cardWidth * resolution);
       canvas.height = Math.ceil(cardHeight * resolution);
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext('2d');
       ctx.scale(resolution, resolution);
-      const style = getComputedStyle(cards[index].querySelector("span"));
+      const style = getComputedStyle(cards[index].querySelector('span'));
       const text = cards[index].textContent.trim();
       let fontSize = parseFloat(style.fontSize);
       ctx.font = `${style.fontWeight} ${fontSize}px ${style.fontFamily}`;
-      const available = cardWidth * 0.92;
+      const available = cardWidth * .92;
       if (ctx.measureText(text).width > available) {
         fontSize *= available / ctx.measureText(text).width;
         ctx.font = `${style.fontWeight} ${fontSize}px ${style.fontFamily}`;
       }
-      ctx.fillStyle = "#fff";
-      ctx.textBaseline = "bottom";
-      ctx.fillText(text, cardWidth * 0.04, cardHeight * 0.91);
+      ctx.fillStyle = '#fff';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(text, cardWidth * .04, cardHeight * .91);
       const texture = new THREE.CanvasTexture(canvas);
-      texture.anisotropy = Math.min(
-        8,
-        renderer.capabilities.getMaxAnisotropy(),
-      );
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       mesh.material.uniforms.label.value?.dispose();
       mesh.material.uniforms.label.value = texture;
     });
@@ -257,37 +185,22 @@ if (renderer) {
   }
   function resize() {
     if (page.hidden) return;
-    section.classList.toggle("is-curved", !reduced.matches);
+    section.classList.toggle('is-curved', !reduced.matches);
     if (reduced.matches) {
-      section.style.height = "";
+      section.style.height = '';
       renderer.domElement.hidden = true;
-      cards.forEach((card) => {
-        card.style.transform = "";
-        card.style.visibility = "";
-      });
+      cards.forEach(card => { card.style.transform = ''; card.style.visibility = ''; });
       return;
     }
     renderer.domElement.hidden = false;
-    width = stage.clientWidth;
-    height = stage.clientHeight;
-    const rem = Math.max(
-      5,
-      Math.min(20, (10 * width) / (width > 767 ? 1500 : 390)),
-    );
-    cardHeight =
-      width > 767
-        ? Math.min(height * 0.435, rem * 55)
-        : Math.min(380, height * 0.4);
+    width = stage.clientWidth; height = stage.clientHeight;
+    const rem = Math.max(5, Math.min(20, 10 * width / (width > 767 ? 1500 : 390)));
+    cardHeight = width > 767 ? Math.min(height * .435, rem * 55) : Math.min(380, height * .4);
     gap = rem;
     cardRatios.forEach((ratio, index) => {
       cardWidths[index] = cardHeight * ratio;
-      cardCenters[index] =
-        index === 0
-          ? 0
-          : cardCenters[index - 1] +
-            cardWidths[index - 1] * 0.5 +
-            gap +
-            cardWidths[index] * 0.5;
+      cardCenters[index] = index === 0 ? 0 : cardCenters[index - 1]
+        + cardWidths[index - 1] * .5 + gap + cardWidths[index] * .5;
     });
     cardWidth = cardWidths[0];
     meshes.forEach((mesh, index) => {
@@ -296,159 +209,90 @@ if (renderer) {
     });
     updateLabels();
     camera.aspect = width / height;
-    camera.position.z = height / (2 * Math.tan((75 * Math.PI) / 360));
+    camera.position.z = height / (2 * Math.tan(75 * Math.PI / 360));
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     // Align the first curved card's visible left edge with the WEB heading.
-    const inset =
-      section.querySelector("h2").getBoundingClientRect().left -
-      stage.getBoundingClientRect().left;
-    let startLeft = -width,
-      startRight = width;
+    const inset = section.querySelector('h2').getBoundingClientRect().left
+      - stage.getBoundingClientRect().left;
+    let startLeft = -width, startRight = width;
     for (let iteration = 0; iteration < 32; iteration++) {
-      const center = (startLeft + startRight) * 0.5;
+      const center = (startLeft + startRight) * .5;
       let projectedLeft = Infinity;
       for (let row = 0; row <= 8; row++) {
-        surface(center - cardWidth * 0.5, (row / 8 - 0.5) * cardHeight).project(
-          camera,
-        );
-        projectedLeft = Math.min(projectedLeft, (point.x + 1) * width * 0.5);
+        surface(center - cardWidth * .5, (row / 8 - .5) * cardHeight).project(camera);
+        projectedLeft = Math.min(projectedLeft, (point.x + 1) * width * .5);
       }
       if (projectedLeft < inset) startLeft = center;
       else startRight = center;
     }
-    const startCenter = (startLeft + startRight) * 0.5;
-    cardCenters.forEach((center, index) => {
-      cardCenters[index] = center + startCenter;
-    });
+    const startCenter = (startLeft + startRight) * .5;
+    cardCenters.forEach((center, index) => { cardCenters[index] = center + startCenter; });
     // End at the visible right edge, accounting for the curved perspective.
-    let left = 0,
-      right = width * 2;
+    let left = 0, right = width * 2;
     for (let iteration = 0; iteration < 32; iteration++) {
-      const x = (left + right) * 0.5;
+      const x = (left + right) * .5;
       let projectedRight = -Infinity;
       for (let row = 0; row <= 8; row++) {
-        surface(x, (row / 8 - 0.5) * cardHeight).project(camera);
-        projectedRight = Math.max(projectedRight, (point.x + 1) * width * 0.5);
+        surface(x, (row / 8 - .5) * cardHeight).project(camera);
+        projectedRight = Math.max(projectedRight, (point.x + 1) * width * .5);
       }
       if (projectedRight < width - gap) left = x;
       else right = x;
     }
     const last = cards.length - 1;
-    distance = Math.max(
-      0,
-      cardCenters[last] + cardWidths[last] * 0.5 - (left + right) * 0.5,
-    );
+    distance = Math.max(0, cardCenters[last] + cardWidths[last] * .5 - (left + right) * .5);
     section.style.height = `${height + distance}px`;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(width, height, false);
-    current = Math.max(
-      0,
-      Math.min(distance, page.scrollTop - section.offsetTop),
-    );
+    current = Math.max(0, Math.min(distance, page.scrollTop - section.offsetTop));
     requestDraw();
   }
-  page.addEventListener(
-    "scroll",
-    () => {
-      setHovered(-1);
-      updateLinkCursor(false);
-      requestDraw();
-    },
-    { passive: true },
-  );
-  stage.addEventListener("pointermove", pickCard);
-  stage.addEventListener("pointerleave", () => {
-    setHovered(-1);
-    updateLinkCursor(false);
-  });
-  window.addEventListener("resize", resize);
-  window.addEventListener("hashchange", () => requestAnimationFrame(resize));
-  reduced.addEventListener("change", resize);
-  document.addEventListener("visibilitychange", requestDraw);
-  stage.addEventListener("keydown", (event) => {
-    if (reduced.matches || !["ArrowLeft", "ArrowRight"].includes(event.key))
-      return;
+  page.addEventListener('scroll', () => { setHovered(-1); updateLinkCursor(false); requestDraw(); }, { passive: true });
+  stage.addEventListener('pointermove', pickCard);
+  stage.addEventListener('pointerleave', () => { setHovered(-1); updateLinkCursor(false); });
+  window.addEventListener('resize', resize);
+  window.addEventListener('hashchange', () => requestAnimationFrame(resize));
+  reduced.addEventListener('change', resize);
+  document.addEventListener('visibilitychange', requestDraw);
+  stage.addEventListener('keydown', event => {
+    if (reduced.matches || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
-    page.scrollTo({
-      top:
-        section.offsetTop +
-        Math.max(
-          0,
-          Math.min(
-            distance,
-            page.scrollTop -
-              section.offsetTop +
-              (event.key === "ArrowRight" ? 1 : -1) * cardWidth,
-          ),
-        ),
-      behavior: "smooth",
-    });
+    page.scrollTo({ top: section.offsetTop + Math.max(0, Math.min(distance,
+      page.scrollTop - section.offsetTop + (event.key === 'ArrowRight' ? 1 : -1) * cardWidth)), behavior: 'smooth' });
   });
   let drag;
-  cards.forEach((card, index) =>
-    card.querySelector("a")?.addEventListener("focus", () => {
-      if (reduced.matches) return;
-      page.scrollTo({
-        top:
-          section.offsetTop +
-          Math.min(distance, cardCenters[index] - cardCenters[0]),
-        behavior: "instant",
-      });
-      requestDraw();
-    }),
-  );
-  stage.addEventListener("pointerdown", (event) => {
-    if (reduced.matches || event.button !== 0 || event.target.closest("a"))
-      return;
+  cards.forEach((card, index) => card.querySelector('a')?.addEventListener('focus', () => {
+    if (reduced.matches) return;
+    page.scrollTo({ top: section.offsetTop + Math.min(distance, cardCenters[index] - cardCenters[0]), behavior: 'instant' });
+    requestDraw();
+  }));
+  stage.addEventListener('pointerdown', event => {
+    if (reduced.matches || event.button !== 0 || event.target.closest('a')) return;
     setHovered(-1);
-    drag = {
-      x: event.clientX,
-      y: event.clientY,
-      scroll: page.scrollTop,
-      index: cardAt(event),
-      moved: false,
-    };
+    drag = { x: event.clientX, y: event.clientY, scroll: page.scrollTop, index: cardAt(event), moved: false };
     updateLinkCursor(false);
     stage.setPointerCapture(event.pointerId);
-    stage.classList.add("is-dragging");
+    stage.classList.add('is-dragging');
   });
-  stage.addEventListener("pointermove", (event) => {
+  stage.addEventListener('pointermove', event => {
     if (!drag) return;
-    if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 8)
-      drag.moved = true;
-    if (!drag.moved || event.pointerType === "touch") return;
-    page.scrollTo({
-      top: Math.max(
-        section.offsetTop,
-        Math.min(
-          section.offsetTop + distance,
-          drag.scroll + drag.x - event.clientX,
-        ),
-      ),
-      behavior: "instant",
-    });
+    if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 8) drag.moved = true;
+    if (!drag.moved || event.pointerType === 'touch') return;
+    page.scrollTo({ top: Math.max(section.offsetTop, Math.min(section.offsetTop + distance,
+      drag.scroll + drag.x - event.clientX)), behavior: 'instant' });
   });
-  const stopDrag = () => {
-    drag = null;
-    stage.classList.remove("is-dragging");
-  };
-  stage.addEventListener("pointerup", (event) => {
+  const stopDrag = () => { drag = null; stage.classList.remove('is-dragging'); };
+  stage.addEventListener('pointerup', event => {
     const press = drag;
     stopDrag();
-    if (stage.hasPointerCapture(event.pointerId))
-      stage.releasePointerCapture(event.pointerId);
-    if (
-      press &&
-      !press.moved &&
-      Math.hypot(event.clientX - press.x, event.clientY - press.y) <= 8 &&
-      Math.abs(page.scrollTop - press.scroll) < 8 &&
-      press.index === cardAt(event)
-    ) {
-      cards[press.index]?.querySelector("a")?.click();
+    if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+    if (press && !press.moved && Math.hypot(event.clientX - press.x, event.clientY - press.y) <= 8
+      && Math.abs(page.scrollTop - press.scroll) < 8 && press.index === cardAt(event)) {
+      cards[press.index]?.querySelector('a')?.click();
     }
   });
-  stage.addEventListener("pointercancel", stopDrag);
+  stage.addEventListener('pointercancel', stopDrag);
   document.fonts.ready.then(updateLabels);
   document.fonts.addEventListener("loadingdone", updateLabels);
   resize();
