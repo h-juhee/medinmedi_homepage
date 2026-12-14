@@ -1,0 +1,19 @@
+{
+  "name": "orbit-dental-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "start": "npm run build && node server.js",
+    "test": "npm run build && node smoke.js"
+  },
+  "dependencies": {
+    "gsap": "^3.13.0",
+    "swiper": "^12.2.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "playwright": "^1.58.2"
+  }
+}
